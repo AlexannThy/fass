@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>SugarBelly e-voucher</title>
+<style>
+  :root { --matcha:#6f9a4d; --matcha-d:#3f6b2b; --pink:#f4a6b8; --pink-d:#d9577a; --cream:#fff8f1; --ink:#3a2f2a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); }
+  body { background:var(--cream); }
+  .screen { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px 20px; text-align:center; transition:background .3s; }
+  .brand { font-weight:800; letter-spacing:.5px; font-size:28px; color:var(--matcha-d); }
+  .brand span { color:var(--pink-d); }
+  .partner { margin-top:4px; font-size:16px; color:#7a6a62; font-weight:600; }
+  .card { background:#fff; border-radius:20px; padding:22px 18px; margin-top:22px; width:100%; max-width:380px; box-shadow:0 6px 24px rgba(63,107,43,.15); border-top:6px solid var(--pink); }
+  .offer { font-size:18px; margin:0 0 14px; }
+  .offer b { color:var(--matcha-d); }
+  input#code { width:100%; font-size:24px; text-align:center; text-transform:uppercase; letter-spacing:2px; padding:14px 10px; border:2px solid var(--matcha); border-radius:12px; outline:none; background:#fbfff7; }
+  input#code:focus { border-color:var(--pink-d); }
+  .warn { margin:16px 0 0; background:#fff1c9; border:2px solid #f0b429; color:#6b4a00; border-radius:12px; padding:12px; font-size:15px; font-weight:600; line-height:1.35; }
+  button#go { margin-top:16px; width:100%; font-size:22px; font-weight:800; padding:16px; border:0; border-radius:14px; background:linear-gradient(135deg,var(--matcha),var(--matcha-d)); color:#fff; box-shadow:0 4px 0 #2d4f1e; }
+  button#go:active { transform:translateY(3px); box-shadow:0 1px 0 #2d4f1e; }
+  button#go:disabled { opacity:.6; }
+  .small { margin-top:14px; font-size:13px; color:#8b7b73; }
+  .hidden { display:none !important; }
+
+  /* result screens */
+  .ok  { background:#1faa4b; color:#fff; }
+  .bad { background:#d62839; color:#fff; }
+  .ok, .bad { position:relative; overflow:hidden; }
+  .ok::before { content:""; position:absolute; inset:-50%; background:repeating-linear-gradient(60deg,rgba(255,255,255,.10) 0 40px,rgba(255,255,255,0) 40px 80px); animation:slide 6s linear infinite; }
+  @keyframes slide { to { transform:translate(80px,46px); } }
+  .ok > *, .bad > * { position:relative; }
+  .big { font-size:34px; font-weight:900; line-height:1.15; margin:8px 0; text-shadow:0 2px 0 rgba(0,0,0,.18); }
+  .partnerR { font-size:20px; font-weight:700; opacity:.95; }
+  .codeR { margin:10px 0; font-size:30px; font-weight:800; letter-spacing:3px; background:rgba(255,255,255,.22); padding:6px 16px; border-radius:12px; display:inline-block; }
+  .clockBox { margin-top:14px; padding:12px 14px; border-radius:16px; background:rgba(0,0,0,.25); border:3px solid rgba(255,255,255,.7); animation:pulse 1.2s ease-in-out infinite; width:100%; max-width:380px; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,255,255,.7); } 50% { box-shadow:0 0 0 14px rgba(255,255,255,0); } }
+  #clockDate { font-size:18px; font-weight:700; }
+  #clock { font-size:52px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:1px; line-height:1.1; }
+  .sgt { font-size:13px; opacity:.85; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#fff; margin-right:6px; animation:blink 1s steps(2,start) infinite; }
+  @keyframes blink { to { visibility:hidden; } }
+  .sub { margin-top:10px; font-size:16px; opacity:.95; }
+  .again { margin-top:22px; background:rgba(255,255,255,.2); color:#fff; border:2px solid #fff; font-size:16px; font-weight:700; padding:10px 20px; border-radius:12px; }
+</style>
+</head>
+<body>
+
+<!-- Pre-redeem -->
+<div id="home" class="screen">
+  <div class="brand">Sugar<span>Belly</span> 🍩🍵</div>
+  <div class="partner" id="partner1"></div>
+  <div class="card">
+    <p class="offer">Your voucher: <b id="valueTxt"></b></p>
+    <input id="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="FASS-XXXXX" maxlength="20" aria-label="Voucher code">
+    <div class="warn">⚠️ Only tap Redeem at the counter in front of staff – it can only be used once.</div>
+    <button id="go" type="button">Redeem now</button>
+    <div class="small" id="expTxt"></div>
+  </div>
+</div>
+
+<!-- Result -->
+<div id="result" class="screen hidden">
+  <div id="resBrand" class="brand" style="color:#fff">SugarBelly</div>
+  <div id="resPartner" class="partnerR"></div>
+  <div id="resBig" class="big"></div>
+  <div id="resCode" class="codeR"></div>
+  <div id="resSub" class="sub"></div>
+  <div id="clockBox" class="clockBox">
+    <div id="clockDate"></div>
+    <div id="clock">--:--:--</div>
+    <div class="sgt"><span class="dot"></span>LIVE · Singapore time (SGT)</div>
+  </div>
+  <button id="again" class="again hidden" type="button">Back</button>
+</div>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var clockTimer = null;
+// ---- Set this to the Apps Script web app /exec URL ----
+var API_URL = 'https://script.google.com/macros/s/AKfycbyUWnwKeRRPmjqvz92NvVoT-I_XURmhkJfh_91uoMkRO0eCM5G6-rllZvkBEky5cH-58A/exec';
+// Fallback text; the live values are fetched from the API on load.
+var CFG = { value: '1 free drink', expiryLabel: '31 Jan 2027, 11:59pm SGT', partner: 'FASS \u00d7 SugarBelly', tz: 'Asia/Singapore',
+            prefill: (new URLSearchParams(location.search).get('code') || '').slice(0, 20) };
+fetch(API_URL + '?api=config', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (c) {
+  if (!c || !c.value) return;
+  CFG.value = c.value; CFG.expiryLabel = c.expiryLabel || CFG.expiryLabel; CFG.partner = c.partner || CFG.partner; CFG.tz = c.tz || CFG.tz;
+  $('partner1').textContent = CFG.partner; $('valueTxt').textContent = CFG.value;
+  $('expTxt').textContent = 'Valid until ' + CFG.expiryLabel + ' \u00b7 one use per code';
+}).catch(function () {});
+
+$('partner1').textContent = CFG.partner;
+$('valueTxt').textContent = CFG.value;
+$('expTxt').textContent = 'Valid until ' + CFG.expiryLabel + ' · one use per code';
+if (CFG.prefill) $('code').value = CFG.prefill;
+
+function tick() {
+  var now = new Date();
+  $('clockDate').textContent = now.toLocaleDateString('en-SG', { timeZone: CFG.tz, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  $('clock').textContent = now.toLocaleTimeString('en-GB', { timeZone: CFG.tz, hour12: false });
+}
+function startClock() { tick(); if (clockTimer) clearInterval(clockTimer); clockTimer = setInterval(tick, 250); }
+function stopClock() { if (clockTimer) clearInterval(clockTimer); clockTimer = null; }
+
+function show(r) {
+  $('home').classList.add('hidden');
+  var res = $('result');
+  res.classList.remove('hidden', 'ok', 'bad');
+  $('resCode').classList.add('hidden');
+  $('again').classList.add('hidden');
+  $('resSub').textContent = '';
+  if (r.status === 'ok') {
+    res.classList.add('ok');
+    $('resPartner').textContent = CFG.partner;
+    $('resBig').textContent = 'REDEEMED \u2013 ' + CFG.value;
+    $('resCode').textContent = r.code; $('resCode').classList.remove('hidden');
+    $('resSub').textContent = 'Redeemed at ' + r.redeemedAt;
+    $('clockBox').classList.remove('hidden');
+    startClock();
+    return;
+  }
+  res.classList.add('bad');
+  $('clockBox').classList.add('hidden');
+  stopClock();
+  $('resPartner').textContent = CFG.partner;
+  if (r.status === 'used') { $('resBig').textContent = 'Already redeemed on ' + r.redeemedAt; }
+  else if (r.status === 'expired') { $('resBig').textContent = 'Expired'; $('resSub').textContent = 'This voucher expired on ' + CFG.expiryLabel; }
+  else if (r.status === 'invalid') { $('resBig').textContent = 'Invalid code'; $('resSub').textContent = 'Please check the code and try again.'; }
+  else { $('resBig').textContent = r.message || 'Something went wrong'; }
+  if (r.code && r.status !== 'invalid') { $('resCode').textContent = r.code; $('resCode').classList.remove('hidden'); }
+  $('again').classList.remove('hidden');
+}
+
+$('again').onclick = function () {
+  $('result').classList.add('hidden'); $('home').classList.remove('hidden');
+  $('go').disabled = false; $('go').textContent = 'Redeem now';
+};
+
+$('go').onclick = function () {
+  var v = $('code').value;
+  if (!v || !v.trim()) { $('code').focus(); return; }
+  var btn = $('go'); btn.disabled = true; btn.textContent = 'Checking…';
+  var done = false;
+  var timer = setTimeout(function () { if (!done) { done = true; show({ status: 'error', message: 'Network problem. Please try again.' }); } }, 20000);
+  fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                   body: JSON.stringify({ action: 'redeem', code: v }) })
+    .then(function (r) { return r.json(); })
+    .then(function (r) { if (done) return; done = true; clearTimeout(timer); show(r); })
+    .catch(function () { if (done) return; done = true; clearTimeout(timer); show({ status: 'error', message: 'Network problem. Please try again.' }); });
+};
+$('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
+</script>
+</body>
+</html>
